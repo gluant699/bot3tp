@@ -1,0 +1,31 @@
+name: bot
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: bot
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy
+      - uses: actions/cache/restore@v4
+        with:
+          path: bot_state.json
+          key: state-none
+          restore-keys: state-
+      - run: python telegram_bot.py once
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: bot_state.json
+          key: state-${{ github.run_id }}
